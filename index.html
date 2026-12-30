@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<!-- Mis vinilos, versión 3.2.1 -->
+<!-- Mis vinilos, versión 3.2.2 -->
 <html lang="es" class="claro">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Mis vinilos">
 <meta name="theme-color" content="#eceef1">
 <title>Mis vinilos</title>
@@ -30,6 +30,8 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 html{background:var(--bg);color:var(--fg);font:17px/1.35 var(--font);-webkit-text-size-adjust:100%}
 body{user-select:none;-webkit-user-select:none;background:linear-gradient(170deg,var(--bg),var(--bg2)) fixed}
 @media(display-mode:standalone){html,body{height:100vh}}
+/* Instalada y a pantalla completa: iOS 26 recorta la vista si el documento no es tan alto como la pantalla */
+html[data-full],html[data-full] body{height:auto;min-height:min(100lvh,calc(100% + var(--st)));overflow:visible}html[data-full] body{min-height:100lvh}
 button,input,select,textarea{font:inherit;color:inherit}button{background:none;border:0;cursor:pointer;text-align:inherit}
 svg{width:24px;height:24px;flex:none;display:block}img{display:block;-webkit-user-drag:none;-webkit-touch-callout:none}
 h1,h2,h3{font-weight:600;line-height:1.2}
@@ -214,7 +216,7 @@ dl.card{display:grid;padding:4px 16px}dl.card div{display:flex;justify-content:s
 <script>
 'use strict';
 /* ===== 1. DATOS: almacén, migración, imágenes y copias ===== */
-const VER='3.2.1',KEY='vinilos.v1',DAN='Colección de Daniel';
+const VER='3.2.2',KEY='vinilos.v1',DAN='Colección de Daniel';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -1086,6 +1088,8 @@ DO.cols=()=>{sheet('Colecciones',`<div class="list">${S.cols.map((c,i)=>`<div cl
   draw(true);DO.cols()})};
 
 /* ===== 8. ARRANQUE ===== */
+const full=()=>{const p=document.createElement('i');p.style.cssText='position:fixed;height:env(safe-area-inset-top,0px)';document.body.append(p);document.documentElement.toggleAttribute('data-full',installed()&&p.offsetHeight>0);p.remove()};
+addEventListener('resize',()=>full());addEventListener('pageshow',()=>full());
 const installed=()=>navigator.standalone||matchMedia('(display-mode:standalone)').matches;
 function welcome(step=1){const go=(t,h,b,next)=>{sheet(t,h+`<button class="btn main" style="margin-top:18px" id="nx">${b}</button>`,{fixed:true});$('#nx').onclick=next},done=()=>{P.dataset.fixed='';setUi({seen:1,seen2:1});closeSheet();draw()};
  if(step===1)go(S.ui.hello?`¡Bienvenido, ${S.ui.hello}!`:'¡Bienvenido!','<p>Este es el lugar para cuidar tu colección de vinilos y CD, disco a disco.</p>','Empezar',()=>welcome(2));
@@ -1101,7 +1105,7 @@ async function rescue(err){locked=true;$('#app').hidden=true;let raw=S.raw;try{r
 (async()=>{let how;const L=$('#loading'),slow=setTimeout(()=>L.hidden=false,250);
  try{how=await boot((n,t)=>{$('p',L).textContent=`Pasando tu colección a la nueva versión: ${n} de ${t}`})}catch(e){console.error(e);clearTimeout(slow);L.hidden=true;S.ui={...DEFUI};S.moods=BASEMOODS;return rescue(e)}
  clearTimeout(slow);if(how==='nuevo'&&location.hash.length>2){try{const h=JSON.parse(decodeURIComponent(location.hash.slice(1)));Object.assign(S.ui,{name:String(h.n||S.ui.name),tf:TF[h.tf]?h.tf:'Outfit',...(h.i?{icon:h.i}:{})});history.replaceState(null,'',location.pathname)}catch(e){}}
- recallF();theme();try{await textures()}catch(e){}draw();L.hidden=true;window.appReady=how;
+ full();recallF();theme();try{await textures()}catch(e){}draw();L.hidden=true;window.appReady=how;
  if(how==='nuevo'){const c=(await copies()).find(c=>c.n);if(c&&await say(`La colección está vacía, pero hay una copia automática del ${fecha(c.at)} con ${plural(c.n,'disco','discos')}.`,{c:1,yes:'Ver copia'}))await restore(c);else welcome(1)}
  else if(!S.ui.seen)welcome(1);else if(S.ui.news!==NEWS)news();
  try{S.persist=await navigator.storage?.persist?.()}catch(e){}
